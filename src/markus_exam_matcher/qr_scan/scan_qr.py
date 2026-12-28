@@ -13,6 +13,7 @@ from typing import Optional
 import cv2
 import zxingcpp
 from pdf2image import convert_from_path
+from pdf2image.exceptions import PDFInfoNotInstalledError
 
 
 def read_qr(img_path: str) -> str:
@@ -35,6 +36,10 @@ def scan_qr_codes_from_pdfs(paths: list[str], dpi: Optional[int] = None) -> None
     which is used to detect rotated pages.
 
     The dpi argument can be used to specify the resolution at which the page is converted to an image.
+
+    If a page can't be scanned because of an error, report the error to stderr and continue with
+    the next page. Raise PDFInfoNotInstalledError if poppler is not installed, since then no pages
+    can be scanned.
     """
     for pdf_path in paths:
         pdf_filename = os.path.basename(pdf_path)
@@ -64,5 +69,8 @@ def scan_qr_codes_from_pdfs(paths: list[str], dpi: Optional[int] = None) -> None
                 print(f'{pdf_filename},"{data.text}",{data.rotation}')
             else:
                 print(f'{pdf_filename},""')
-        except Exception:
+        except PDFInfoNotInstalledError:
+            raise
+        except Exception as e:
+            print(f"Error scanning {pdf_filename}: {e!r}", file=sys.stderr)
             print(f'{pdf_filename},""')
