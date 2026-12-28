@@ -2,6 +2,8 @@
 
 ## [unreleased]
 
+- Add support for numpy 2.5 (Python 3.12+)
+
 ## [0.4.0]
 
 - Switched QR code scanning to scan full page and report orientation
