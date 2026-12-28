@@ -49,3 +49,4 @@ $ python3 -m markus_exam_matcher --char_type digit char examples/student_info_nu
 2. Open a terminal in this repo, and create a new [virtual environment](https://docs.python.org/3/library/venv.html).
 3. Run `pip install -e ".[dev]"` to install the dependencies.
 4. Then run `pre-commit install` to install the pre-commit hooks (for automatically formatting and checking your code on each commit).
+5. To run the tests, install [poppler](https://poppler.freedesktop.org/) (e.g., `apt install poppler-utils`), then run `pytest`.
