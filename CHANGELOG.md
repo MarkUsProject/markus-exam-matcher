@@ -2,6 +2,7 @@
 
 ## [unreleased]
 
+- Improve command-line error messages and help text, and make `--char_type` default to `digit`
 - Add support for numpy 2.5 (Python 3.12+)
 - Add tests for scanning QR codes from PDFs
 - Update `zxing-cpp` to 3.2.2

@@ -14,9 +14,14 @@ import cv2
 import zxingcpp
 from pdf2image import convert_from_path
 
+from ..core.errors import ScannerError
+
 
 def read_qr(img_path: str) -> str:
     img = cv2.imread(img_path)
+    if img is None:
+        raise ScannerError(f"Could not read image: {img_path}")
+
     result = zxingcpp.read_barcode(
         img, try_rotate=False, try_downscale=False, formats=zxingcpp.QRCode
     )

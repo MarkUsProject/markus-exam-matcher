@@ -19,6 +19,7 @@ import numpy as np
 from .._cnn.cnn import get_num
 from ..core.char_types import CharType
 from ..core.display_elements import display_img
+from ..core.errors import ScannerError
 from ..image_processing import image_transformation_pipelines
 from ..image_processing.box_detection import get_box_contours, get_char_images
 
@@ -66,8 +67,13 @@ def run(img_path: str, char_type: CharType, debug: bool = False) -> str:
         - img_path points to an image that has the characters to be detected
           surrounded by boxes.
     """
+    if char_type == CharType.LETTER:
+        raise ScannerError("Reading letters is not supported yet.")
+
     # Read input image
     img = cv2.imread(img_path)
+    if img is None:
+        raise ScannerError(f"Could not read image: {img_path}")
 
     # Perform image pre-processing pipeline on img to get img in the
     # form required by most image processing functions.
