@@ -61,7 +61,7 @@ def scan_qr_codes_from_pdfs(paths: list[str], dpi: Optional[int] = None) -> None
                 )
 
             if data:
-                print(f'{pdf_filename},"{data.text}",{data.orientation}')
+                print(f'{pdf_filename},"{data.text}",{data.rotation}')
             else:
                 print(f'{pdf_filename},""')
         except Exception:

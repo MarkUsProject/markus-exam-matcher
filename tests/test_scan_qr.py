@@ -66,7 +66,6 @@ def test_scan_partly_obscured_qr_code(tmp_path, capsys):
     scan_qr.scan_qr_codes_from_pdfs(split_pdf("midterm_scan_102.pdf", tmp_path))
     results = parse_output(capsys.readouterr().out)
 
-    # zxing-cpp 2.3.0 can't read this QR code, but 3.1.1 can. Update this when upgrading zxing-cpp.
     assert results.pop("page-2.pdf") == ("", None)
     assert {name: text for name, (text, _) in results.items()} == {
         f"page-{i}.pdf": f"midterm1-v2-test-102-{i}" for i in [1, 3, 4, 5, 6]
