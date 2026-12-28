@@ -5,6 +5,9 @@
 - Add support for numpy 2.5 (Python 3.12+)
 - Add tests for scanning QR codes from PDFs
 - Update `zxing-cpp` to 3.2.2
+- Add support for Python 3.15
+- Update `torch` to 2.16.0, `torchvision` to 0.29.2, and `Pillow` to 13.0.0
+- Convert the letter recognition model weights to the current PyTorch file format
 
 ## [0.4.0]
 
