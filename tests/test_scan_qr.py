@@ -1,0 +1,115 @@
+"""Tests for scanning QR codes from PDFs, using sample scanned exams from MarkUs."""
+
+import csv
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from markus_exam_matcher.qr_scan import scan_qr
+
+SCANNED_EXAMS = Path(__file__).parent / "file_fixtures" / "scanned_exams"
+
+
+def split_pdf(filename: str, output_dir: Path) -> list[Path]:
+    """Split a sample PDF into single-page PDFs, as MarkUs does before scanning.
+
+    pdfseparate is part of poppler, which pdf2image already requires.
+    """
+    subprocess.run(
+        ["pdfseparate", str(SCANNED_EXAMS / filename), str(output_dir / "page-%d.pdf")],
+        check=True,
+    )
+    return sorted(output_dir.glob("page-*.pdf"))
+
+
+def parse_output(output: str) -> dict[str, tuple[str, int | None]]:
+    """Return a mapping from filename to (QR code text, orientation).
+
+    The orientation is None if no QR code was found.
+    """
+    return {
+        row[0]: (row[1], int(row[2]) if len(row) > 2 else None)
+        for row in csv.reader(output.splitlines())
+    }
+
+
+def assert_upright(orientation: int | None) -> None:
+    """Assert that a page is upright, allowing for a slight skew in the scan."""
+    assert orientation is not None
+    assert abs(orientation) <= 1
+
+
+def test_scan_mixed_order_and_upside_down(tmp_path, capsys):
+    """Test that pages in a mixed order are identified, and upside-down pages are reported."""
+    scan_qr.scan_qr_codes_from_pdfs(split_pdf("midterm_scan_101.pdf", tmp_path))
+    results = parse_output(capsys.readouterr().out)
+
+    assert {name: text for name, (text, _) in results.items()} == {
+        "page-1.pdf": "midterm1-v2-test-101-5",
+        "page-2.pdf": "midterm1-v2-test-101-6",
+        "page-3.pdf": "midterm1-v2-test-101-1",
+        "page-4.pdf": "midterm1-v2-test-101-2",
+        "page-5.pdf": "midterm1-v2-test-101-3",
+        "page-6.pdf": "midterm1-v2-test-101-4",
+    }
+    for name in ["page-1.pdf", "page-2.pdf", "page-3.pdf", "page-4.pdf"]:
+        assert_upright(results[name][1])
+    # MarkUs rotates pages with an orientation within 1 degree of +/-180
+    for name in ["page-5.pdf", "page-6.pdf"]:
+        assert abs(results[name][1]) in {179, 180, 181}
+
+
+def test_scan_partly_obscured_qr_code(tmp_path, capsys):
+    """Test that a lightly scribbled-over QR code gives an empty result, and other pages are scanned."""
+    scan_qr.scan_qr_codes_from_pdfs(split_pdf("midterm_scan_102.pdf", tmp_path))
+    results = parse_output(capsys.readouterr().out)
+
+    # zxing-cpp 2.3.0 can't read this QR code, but 3.1.1 can. Update this when upgrading zxing-cpp.
+    assert results.pop("page-2.pdf") == ("", None)
+    assert {name: text for name, (text, _) in results.items()} == {
+        f"page-{i}.pdf": f"midterm1-v2-test-102-{i}" for i in [1, 3, 4, 5, 6]
+    }
+    for _, orientation in results.values():
+        assert_upright(orientation)
+
+
+def test_scan_unreadable_qr_code(tmp_path, capsys):
+    """Test that an unreadable QR code gives an empty result, and other pages are scanned."""
+    scan_qr.scan_qr_codes_from_pdfs(split_pdf("midterm_scan_103.pdf", tmp_path))
+    results = parse_output(capsys.readouterr().out)
+
+    assert results.pop("page-1.pdf") == ("", None)
+    assert {name: text for name, (text, _) in results.items()} == {
+        f"page-{i}.pdf": f"midterm1-v2-test-103-{i}" for i in range(2, 7)
+    }
+    for _, orientation in results.values():
+        assert_upright(orientation)
+
+
+def test_scan_page_without_qr_code(tmp_path, capsys):
+    """Test that a page with no QR code gives an empty result."""
+    pages = split_pdf("midterm1-v2-test.pdf", tmp_path)
+    scan_qr.scan_qr_codes_from_pdfs(pages[:1])
+
+    assert capsys.readouterr().out == 'page-1.pdf,""\n'
+
+
+def test_bulk_command(tmp_path):
+    """Test the command run by MarkUs, which passes the page filenames through stdin."""
+    pages = split_pdf("test-auto-parse-scan-success.pdf", tmp_path)
+    result = subprocess.run(
+        [sys.executable, "-m", "markus_exam_matcher", "--bulk", "qr", str(tmp_path)],
+        input="\n".join(page.name for page in pages),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    results = parse_output(result.stdout)
+
+    assert {name: text for name, (text, _) in results.items()} == {
+        f"page-{i}.pdf": f"test-auto-parse-1-{i}" for i in range(1, 7)
+    }
+    for _, orientation in results.values():
+        assert_upright(orientation)

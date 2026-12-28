@@ -24,6 +24,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
 
+      - name: Install poppler
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
       - name: Sync dependencies
         run: uv sync --locked --all-extras --dev
 
