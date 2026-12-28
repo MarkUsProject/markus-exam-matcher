@@ -3,6 +3,12 @@
 ## Installation
 It is recommended to use a [virtual environment](https://docs.python.org/3/library/venv.html) to install this package, as it contains many pinned runtime dependencies.
 
+Scanning QR codes from PDFs also requires [poppler](https://poppler.freedesktop.org/), which is not installed by `pip`. For example, on Debian or Ubuntu:
+
+```console
+$ sudo apt install poppler-utils
+```
+
 ### Production Installation (Recommended)
 To install the production version of the package, run the following command in the console:
 
@@ -45,8 +51,8 @@ $ python3 -m markus_exam_matcher --char_type digit char examples/student_info_nu
 
 ## Developers
 
-1. First, clone this repository.
-2. Open a terminal in this repo, and create a new [virtual environment](https://docs.python.org/3/library/venv.html).
-3. Run `pip install -e ".[dev]"` to install the dependencies.
-4. Then run `pre-commit install` to install the pre-commit hooks (for automatically formatting and checking your code on each commit).
-5. To run the tests, install [poppler](https://poppler.freedesktop.org/) (e.g., `apt install poppler-utils`), then run `pytest`.
+1. First, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [poppler](https://poppler.freedesktop.org/) (see [Installation](#installation)).
+2. Clone this repository, and open a terminal in it.
+3. Run `uv sync` to create a virtual environment (in `.venv`) and install the package with its development dependencies.
+4. Run `uv run pre-commit install` to install the pre-commit hooks (for automatically formatting and checking your code on each commit).
+5. To run the tests, run `uv run pytest`.
