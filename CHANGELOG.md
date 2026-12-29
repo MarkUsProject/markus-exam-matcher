@@ -3,6 +3,7 @@
 ## [unreleased]
 
 - Add support for numpy 2.5 (Python 3.12+)
+- Reduce startup time for QR code scanning by only loading PyTorch when reading characters
 - Add tests for scanning QR codes from PDFs
 - Update `zxing-cpp` to 3.2.2
 - Fix invalid CSV output when a QR code's text contains quotation marks
