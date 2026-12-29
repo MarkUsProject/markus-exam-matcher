@@ -11,6 +11,7 @@ import sys
 from argparse import ArgumentParser, BooleanOptionalAction
 
 from .core.char_types import CharType
+from .core.errors import ScannerError
 from .qr_scan import scan_qr
 
 
@@ -21,11 +22,14 @@ def config_arg_parser() -> ArgumentParser:
     """
     # Initialize parser
     parser = ArgumentParser(
-        prog="run_scanner.py", description="Predict handwritten characters in rectangular grids."
+        prog="python -m markus_exam_matcher",
+        description="Scan QR codes, or predict handwritten characters in rectangular grids.",
     )
 
     # Scan type argument
-    parser.add_argument("scan_type", type=str, help="Scan type to be character or QR code")
+    parser.add_argument(
+        "scan_type", choices=["char", "qr"], help="Whether to scan for characters or a QR code."
+    )
 
     # Positional arguments
     parser.add_argument("path", type=str, help="Path to file/directory to scan.")
@@ -34,7 +38,8 @@ def config_arg_parser() -> ArgumentParser:
     parser.add_argument(
         "--char_type",
         choices=["digit", "letter"],
-        help="Type of character to classify. Only digits and letters are supported.",
+        default="digit",
+        help="Type of character to classify (default: digit). Letters are not supported yet.",
     )
     parser.add_argument(
         "--bulk",
@@ -63,9 +68,12 @@ if __name__ == "__main__":
         char_type = CharType.DIGIT if args.char_type == "digit" else CharType.LETTER
 
         # Make prediction
-        pred = read_chars.run(args.path, char_type=char_type, debug=args.debug)
+        try:
+            pred = read_chars.run(args.path, char_type=char_type, debug=args.debug)
+        except ScannerError as e:
+            sys.exit(f"Error: {e}")
         print(pred)
-    elif args.scan_type == "qr":
+    else:
         if args.bulk:
             filenames = sys.stdin.read().split("\n")
             paths = [
@@ -75,8 +83,8 @@ if __name__ == "__main__":
             ]
             scan_qr.scan_qr_codes_from_pdfs(paths)
         else:
-            scanned_result = scan_qr.read_qr(args.path)
+            try:
+                scanned_result = scan_qr.read_qr(args.path)
+            except ScannerError as e:
+                sys.exit(f"Error: {e}")
             print(scanned_result)
-    else:
-        print("Unknown scan type.")
-        sys.exit(1)

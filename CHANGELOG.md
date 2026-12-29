@@ -2,6 +2,7 @@
 
 ## [unreleased]
 
+- Improve command-line error messages and help text, and make `--char_type` default to `digit`
 - Add support for numpy 2.5 (Python 3.12+)
 - Reduce startup time for QR code scanning by only loading PyTorch when reading characters
 - Add tests for scanning QR codes from PDFs
