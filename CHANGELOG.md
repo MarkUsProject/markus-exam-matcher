@@ -10,6 +10,7 @@
 - Fix invalid CSV output when a QR code's text contains quotation marks
 - Add support for Python 3.15
 - Update `Pillow` to 13.0.0
+- Update `opencv-python-headless` to 5.1.0.95
 - Fix the order of characters when more than 10 are read from an image
 - Remove dependencies on `torch` and `torchvision`, and run the character recognition models with OpenCV instead
 
