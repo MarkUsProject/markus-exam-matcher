@@ -6,6 +6,7 @@ Information
 This module defines the function that reads the QR code.
 """
 
+import csv
 import os.path
 import sys
 from typing import Optional
@@ -37,10 +38,13 @@ def scan_qr_codes_from_pdfs(paths: list[str], dpi: Optional[int] = None) -> None
     """Scan QR codes from the provided single-page PDFs.
 
     Print the QR codes scanned from each page (one per page) and the orientation of the QR code,
-    which is used to detect rotated pages.
+    which is used to detect rotated pages. Each page is printed as one CSV record.
 
     The dpi argument can be used to specify the resolution at which the page is converted to an image.
     """
+    # Quote all text, so that a page without a QR code has an empty string rather than a missing value
+    writer = csv.writer(sys.stdout, quoting=csv.QUOTE_NONNUMERIC, lineterminator="\n")
+
     for pdf_path in paths:
         pdf_filename = os.path.basename(pdf_path)
         try:
@@ -66,8 +70,8 @@ def scan_qr_codes_from_pdfs(paths: list[str], dpi: Optional[int] = None) -> None
                 )
 
             if data:
-                print(f'{pdf_filename},"{data.text}",{data.rotation}')
+                writer.writerow([pdf_filename, data.text, data.rotation])
             else:
-                print(f'{pdf_filename},""')
+                writer.writerow([pdf_filename, ""])
         except Exception:
-            print(f'{pdf_filename},""')
+            writer.writerow([pdf_filename, ""])
