@@ -1,12 +1,15 @@
 """Tests for scanning QR codes from PDFs, using sample scanned exams from MarkUs."""
 
 import csv
+import io
 import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import zxingcpp
+from PIL import Image
 
 from markus_exam_matcher.qr_scan import scan_qr
 
@@ -32,7 +35,7 @@ def parse_output(output: str) -> dict[str, tuple[str, int | None]]:
     """
     return {
         row[0]: (row[1], int(row[2]) if len(row) > 2 else None)
-        for row in csv.reader(output.splitlines())
+        for row in csv.reader(io.StringIO(output, newline=""), strict=True)
     }
 
 
@@ -93,7 +96,21 @@ def test_scan_page_without_qr_code(tmp_path, capsys):
     pages = split_pdf("midterm1-v2-test.pdf", tmp_path)
     scan_qr.scan_qr_codes_from_pdfs(pages[:1])
 
-    assert capsys.readouterr().out == 'page-1.pdf,""\n'
+    assert capsys.readouterr().out == '"page-1.pdf",""\n'
+
+
+@pytest.mark.parametrize("text", ['{"id": 5}', '"', "a,b", "a\nb", 'a","b'])
+def test_scan_special_characters(tmp_path, capsys, text):
+    """Test that the output is valid CSV when a QR code contains special characters."""
+    barcode = zxingcpp.create_barcode(text, zxingcpp.QRCode)
+    page = Image.new("L", (1275, 1650), 255)
+    page.paste(Image.fromarray(zxingcpp.write_barcode_to_image(barcode, scale=6)), (200, 200))
+    pdf_path = tmp_path / "page.pdf"
+    page.save(pdf_path, resolution=150)
+
+    scan_qr.scan_qr_codes_from_pdfs([pdf_path])
+
+    assert parse_output(capsys.readouterr().out) == {"page.pdf": (text, 0)}
 
 
 def test_scan_invalid_pdf(tmp_path, capsys):

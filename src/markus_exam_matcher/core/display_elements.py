@@ -16,6 +16,8 @@ from typing import Tuple
 import cv2
 import numpy as np
 
+from .errors import ScannerError
+
 
 def display_img(img: np.ndarray) -> None:
     """
@@ -24,7 +26,13 @@ def display_img(img: np.ndarray) -> None:
     :param img: Image to display.
     :return: None
     """
-    cv2.imshow("Image", img)
+    try:
+        cv2.imshow("Image", img)
+    except cv2.error as e:
+        raise ScannerError(
+            "Could not display an image. Debug mode requires opencv-python to be installed "
+            "instead of opencv-python-headless."
+        ) from e
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 

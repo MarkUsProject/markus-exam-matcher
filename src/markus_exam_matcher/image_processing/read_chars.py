@@ -10,15 +10,13 @@ these characters as strings.
 
 from __future__ import annotations
 
-import os
-import tempfile
-
 import cv2
 import numpy as np
 
 from .._cnn.cnn import get_num
 from ..core.char_types import CharType
 from ..core.display_elements import display_img
+from ..core.errors import ScannerError
 from ..image_processing import image_transformation_pipelines
 from ..image_processing.box_detection import get_box_contours, get_char_images
 
@@ -35,18 +33,11 @@ def predict_chars_from_images(imgs: list[np.ndarray], char_type: CharType) -> st
     :return: String representing the characters written in imgs. Order
              is preserved.
     """
-    # Write characters to a temporary directory and run CNN on images
-    # in this directory
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        with tempfile.TemporaryDirectory(dir=tmp_dir) as img_dir:
-            for i, img in enumerate(imgs):
-                cv2.imwrite(os.path.join(img_dir, f"{i}.png"), img)
-
-            if char_type == CharType.DIGIT:
-                return get_num(tmp_dir)
-            else:
-                # TODO: Implement reading letters
-                assert False
+    if char_type == CharType.DIGIT:
+        return get_num(imgs)
+    else:
+        # TODO: Implement reading letters
+        assert False
 
 
 def run(img_path: str, char_type: CharType, debug: bool = False) -> str:
@@ -66,8 +57,13 @@ def run(img_path: str, char_type: CharType, debug: bool = False) -> str:
         - img_path points to an image that has the characters to be detected
           surrounded by boxes.
     """
+    if char_type == CharType.LETTER:
+        raise ScannerError("Reading letters is not supported yet.")
+
     # Read input image
     img = cv2.imread(img_path)
+    if img is None:
+        raise ScannerError(f"Could not read image: {img_path}")
 
     # Perform image pre-processing pipeline on img to get img in the
     # form required by most image processing functions.
@@ -108,6 +104,5 @@ def run(img_path: str, char_type: CharType, debug: bool = False) -> str:
         if debug:
             display_img(chars[i])
 
-    # Write digits to a temporary directory and run CNN on images
-    # in this directory
+    # Run CNN on images
     return predict_chars_from_images(chars, char_type)
