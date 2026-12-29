@@ -10,71 +10,60 @@ MNIST dataset for numbers, and the EMNIST dataset for
 letters.
 """
 
-from __future__ import print_function
-
 import os.path
 
+import cv2
 import numpy as np
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
 
 # Mean and standard deviation of the MNIST dataset, used to normalize images
 MNIST_MEAN = 0.1307
 MNIST_STD = 0.3081
 
 
-class Net(nn.Module):
-    """
-    Neural network architecture for reading handwritten characters.
-    """
-
-    def __init__(self, num_output):
-        super(Net, self).__init__()
-        self.conv1 = nn.Conv2d(1, 20, 5, 1)
-        self.conv2 = nn.Conv2d(20, 50, 5, 1)
-        self.fc1 = nn.Linear(4 * 4 * 50, 500)
-        self.fc2 = nn.Linear(500, num_output)
-
-    def forward(self, x):
-        """
-        Perform a forward pass.
-        """
-        x = F.relu(self.conv1(x))
-        x = F.max_pool2d(x, 2, 2)
-        x = F.relu(self.conv2(x))
-        x = F.max_pool2d(x, 2, 2)
-        x = x.view(-1, 4 * 4 * 50)
-        x = F.relu(self.fc1(x))
-        x = self.fc2(x)
-        return F.log_softmax(x, dim=1)
-
-
-def numeric_model():
+def numeric_model() -> cv2.dnn.Net:
     """
     Load a trained CNN for predicting numbers. CNN was trained on
     the MNIST dataset.
     :return: CNN model for predicting numbers.
     """
-    model = Net(10)
-    model.load_state_dict(
-        torch.load(os.path.join(os.path.dirname(__file__), "model_numeric_epoch_24.pth"))
-    )
-    return model
+    return _load_model("mnist_cnn.onnx")
 
 
-def char_model():
+def char_model() -> cv2.dnn.Net:
     """
     Load a trained CNN for predicting letters. CNN was trained on
     the EMNIST dataset.
     :return: CNN model for predicting letters.
     """
-    model = Net(26)
-    model.load_state_dict(torch.load(os.path.join(os.path.dirname(__file__), "emnist_cnn.pt")))
-    return model
+    return _load_model("emnist_cnn.onnx")
 
 
-def _predict(model: Net, imgs: list[np.ndarray]) -> list[int]:
+def _load_model(filename: str) -> cv2.dnn.Net:
+    """
+    Load a trained CNN from an ONNX file in this directory.
+    """
+    return cv2.dnn.readNetFromONNX(os.path.join(os.path.dirname(__file__), filename))
+
+
+def _get_scores(model: cv2.dnn.Net, imgs: list[np.ndarray]) -> np.ndarray:
+    """
+    Return the score given by model to each class, with one row for each image.
+
+    Only call this once for each loaded model: OpenCV 5.1 can crash when a model is
+    run on a larger batch of images than before.
+
+    :param model: Trained CNN.
+    :param imgs: 28x28 grayscale images (dtype uint8).
+    """
+    # Scale pixels to [0, 1], then normalize to match the training data
+    batch = np.stack(imgs)[:, np.newaxis].astype(np.float32) / 255
+    batch = (batch - MNIST_MEAN) / MNIST_STD
+
+    model.setInput(batch)
+    return model.forward()
+
+
+def _predict(model: cv2.dnn.Net, imgs: list[np.ndarray]) -> list[int]:
     """
     Return the class predicted by model for each image, preserving order.
 
@@ -84,12 +73,7 @@ def _predict(model: Net, imgs: list[np.ndarray]) -> list[int]:
     if not imgs:
         return []
 
-    # Scale pixels to [0, 1], then normalize to match the training data
-    batch = torch.from_numpy(np.stack(imgs)).unsqueeze(1).float() / 255
-    batch = (batch - MNIST_MEAN) / MNIST_STD
-
-    with torch.no_grad():
-        return model(batch).argmax(dim=1).tolist()
+    return _get_scores(model, imgs).argmax(axis=1).tolist()
 
 
 def get_num(imgs: list[np.ndarray]) -> str:
