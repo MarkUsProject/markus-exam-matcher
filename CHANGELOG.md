@@ -6,8 +6,10 @@
 - Add tests for scanning QR codes from PDFs
 - Update `zxing-cpp` to 3.2.2
 - Add support for Python 3.15
-- Update `torch` to 2.16.0, `torchvision` to 0.29.2, and `Pillow` to 13.0.0
+- Update `torch` to 2.16.0 and `Pillow` to 13.0.0
 - Convert the letter recognition model weights to the current PyTorch file format
+- Fix the order of characters when more than 10 are read from an image
+- Remove dependency on `torchvision`
 
 ## [0.4.0]
 

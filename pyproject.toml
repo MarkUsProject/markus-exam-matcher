@@ -24,7 +24,6 @@ dependencies = [
     "pdf2image==1.17.0",
     "Pillow==13.0.0",
     "torch==2.16.0",
-    "torchvision==0.29.2",
     "zxing-cpp==3.2.2"
 ]
 

@@ -12,23 +12,16 @@ letters.
 
 from __future__ import print_function
 
-import os
 import os.path
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torchvision import datasets, transforms
 
-# Transformation pipeline to make images more similar to
-# (E)MNIST dataset format
-TRANSFORM = transforms.Compose(
-    [
-        transforms.Grayscale(num_output_channels=1),
-        transforms.ToTensor(),
-        transforms.Normalize((0.1307,), (0.3081,)),
-    ]
-)
+# Mean and standard deviation of the MNIST dataset, used to normalize images
+MNIST_MEAN = 0.1307
+MNIST_STD = 0.3081
 
 
 class Net(nn.Module):
@@ -81,58 +74,48 @@ def char_model():
     return model
 
 
-def get_num(tmp_dir: str) -> str:
+def _predict(model: Net, imgs: list[np.ndarray]) -> list[int]:
     """
-    Read a series of images from a directory and predict the
-    digits in the images. The images should contain only digits.
+    Return the class predicted by model for each image, preserving order.
 
+    :param model: Trained CNN.
+    :param imgs: 28x28 grayscale images (dtype uint8).
+    """
+    if not imgs:
+        return []
+
+    # Scale pixels to [0, 1], then normalize to match the training data
+    batch = torch.from_numpy(np.stack(imgs)).unsqueeze(1).float() / 255
+    batch = (batch - MNIST_MEAN) / MNIST_STD
+
+    with torch.no_grad():
+        return model(batch).argmax(dim=1).tolist()
+
+
+def get_num(imgs: list[np.ndarray]) -> str:
+    """
+    Predict the digits in a series of images. The images should
+    contain only digits.
+
+    :param imgs: 28x28 grayscale images (dtype uint8).
     :return: String representing the prediction of the
     digits in the images, preserving order.
     """
-    # Load numeric model
-    model = numeric_model()
-
-    # Load data to test
-    test_data = datasets.ImageFolder(tmp_dir, transform=TRANSFORM)
-
-    # Generate predictions
-    out = ""
-    for images, _ in test_data:
-        images = images.unsqueeze(0)
-        output = model(images)
-        pred = output.argmax(dim=1, keepdim=True)
-        out += str(pred.data[0].item())
-
-    return out
+    return "".join(str(pred) for pred in _predict(numeric_model(), imgs))
 
 
-def get_name(tmp_dir, img_dir, spaces):
+def get_name(imgs: list[np.ndarray], spaces: list[int]) -> str:
     """
-    Read a series of images from a directory and predict the
-    letters in the images. The images should contain only
-    letters.
+    Predict the letters in a series of images. The images should
+    contain only letters.
 
+    :param imgs: 28x28 grayscale images (dtype uint8).
+    :param spaces: List of indices specifying where spaces
+                   should go in the output string.
     :return: String representing the prediction of the
     letters in the images, preserving order.
     """
-    # Load letter model
-    model = char_model()
-
-    # Verify image directory exists
-    if not len(os.listdir(img_dir)):
-        return
-
-    # Load data to test
-    test_data = datasets.ImageFolder(tmp_dir, transform=TRANSFORM)
-
-    # Generate predictions
-    out = ""
-    for images, _ in test_data:
-        images = images.unsqueeze(0)
-        output = model(images)
-        pred = output.argmax(dim=1, keepdim=True)
-        out += chr(pred.data[0].item() + 97)
-
+    out = "".join(chr(pred + 97) for pred in _predict(char_model(), imgs))
     return _insert_spaces(out, spaces).upper()
 
 
