@@ -13,7 +13,7 @@ $ sudo apt install poppler-utils
 To install the production version of the package, run the following command in the console:
 
 ```console
-$ pip install markus-exam-matcher --extra-index-url https://download.pytorch.org/whl/cpu
+$ pip install markus-exam-matcher
 ```
 
 ### Latest Development Installation
@@ -21,21 +21,21 @@ $ pip install markus-exam-matcher --extra-index-url https://download.pytorch.org
 To install the latest development version of the package, run the following command in the console:
 
 ```console
-$ pip install git+https://github.com/MarkUsProject/markus-exam-matcher.git --extra-index-url https://download.pytorch.org/whl/cpu
+$ pip install git+https://github.com/MarkUsProject/markus-exam-matcher.git
 ```
 
 ### Branch Installation
 To install the version specified by a particular branch (when permissions are granted), run the following command in the
 console:
 ```console
-$ pip install git+https://github.com/MarkUsProject/markus-exam-matcher.git@branch_name --extra-index-url https://download.pytorch.org/whl/cpu
+$ pip install git+https://github.com/MarkUsProject/markus-exam-matcher.git@branch_name
 ```
 
 ### Commit Hash Installation
 To install the version specified by a specific commit, the commit hash can be used by running the following command in
 the console:
 ```console
-$ pip install git+https://github.com/MarkUsProject/markus-exam-matcher.git@commit_hash --extra-index-url https://download.pytorch.org/whl/cpu
+$ pip install git+https://github.com/MarkUsProject/markus-exam-matcher.git@commit_hash
 ```
 ## Usage
 This package works under the assumption that the characters to be detected are surrounded by boxes that are placed

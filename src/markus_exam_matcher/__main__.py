@@ -12,6 +12,7 @@ from argparse import ArgumentParser, BooleanOptionalAction
 
 from .core.char_types import CharType
 from .core.errors import ScannerError
+from .image_processing import read_chars
 from .qr_scan import scan_qr
 
 
@@ -62,9 +63,6 @@ if __name__ == "__main__":
     args = parser.parse_args(sys.argv[1:])
 
     if args.scan_type == "char":
-        # Imported here because PyTorch is slow to load and is not needed for scanning QR codes
-        from .image_processing import read_chars
-
         char_type = CharType.DIGIT if args.char_type == "digit" else CharType.LETTER
 
         # Make prediction
