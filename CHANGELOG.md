@@ -11,6 +11,7 @@
 - Fix invalid CSV output when a QR code's text contains quotation marks
 - Add support for Python 3.15
 - Update `torch` to 2.16.0 and `Pillow` to 13.0.0
+- Update `opencv-python-headless` to 5.1.0.95
 - Convert the letter recognition model weights to the current PyTorch file format
 - Fix the order of characters when more than 10 are read from an image
 - Remove dependency on `torchvision`
