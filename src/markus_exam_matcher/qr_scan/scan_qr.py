@@ -14,6 +14,7 @@ from typing import Optional
 import cv2
 import zxingcpp
 from pdf2image import convert_from_path
+from pdf2image.exceptions import PDFInfoNotInstalledError
 
 from ..core.errors import ScannerError
 
@@ -41,6 +42,10 @@ def scan_qr_codes_from_pdfs(paths: list[str], dpi: Optional[int] = None) -> None
     which is used to detect rotated pages. Each page is printed as one CSV record.
 
     The dpi argument can be used to specify the resolution at which the page is converted to an image.
+
+    If a page can't be scanned because of an error, report the error to stderr and continue with
+    the next page. Raise PDFInfoNotInstalledError if poppler is not installed, since then no pages
+    can be scanned.
     """
     # Quote all text, so that a page without a QR code has an empty string rather than a missing value
     writer = csv.writer(sys.stdout, quoting=csv.QUOTE_NONNUMERIC, lineterminator="\n")
@@ -73,5 +78,8 @@ def scan_qr_codes_from_pdfs(paths: list[str], dpi: Optional[int] = None) -> None
                 writer.writerow([pdf_filename, data.text, data.rotation])
             else:
                 writer.writerow([pdf_filename, ""])
-        except Exception:
+        except PDFInfoNotInstalledError:
+            raise
+        except Exception as e:
+            print(f"Error scanning {pdf_filename}: {e!r}", file=sys.stderr)
             writer.writerow([pdf_filename, ""])

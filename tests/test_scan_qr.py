@@ -2,6 +2,7 @@
 
 import csv
 import io
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -110,6 +111,36 @@ def test_scan_special_characters(tmp_path, capsys, text):
     scan_qr.scan_qr_codes_from_pdfs([pdf_path])
 
     assert parse_output(capsys.readouterr().out) == {"page.pdf": (text, 0)}
+
+
+def test_scan_invalid_pdf(tmp_path, capsys):
+    """Test that an error is reported for an invalid PDF, and other pages are scanned."""
+    invalid_page = tmp_path / "invalid.pdf"
+    invalid_page.write_text("This is not a PDF")
+    pages = split_pdf("test-auto-parse-scan-success.pdf", tmp_path)
+    scan_qr.scan_qr_codes_from_pdfs([invalid_page, pages[0]])
+    captured = capsys.readouterr()
+
+    results = parse_output(captured.out)
+    assert results["invalid.pdf"] == ("", None)
+    assert results["page-1.pdf"][0] == "test-auto-parse-1-1"
+    assert "Error scanning invalid.pdf" in captured.err
+    assert "page-1.pdf" not in captured.err
+
+
+def test_bulk_command_without_poppler(tmp_path):
+    """Test that the command fails with an informative error if poppler is not installed."""
+    result = subprocess.run(
+        [sys.executable, "-m", "markus_exam_matcher", "--bulk", "qr", str(SCANNED_EXAMS)],
+        input="midterm_scan_101.pdf",
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": str(tmp_path)},
+    )
+
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert "poppler" in result.stderr
 
 
 def test_bulk_command(tmp_path):
