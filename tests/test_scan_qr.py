@@ -5,8 +5,10 @@ import io
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
+import pdf2image.pdf2image
 import pytest
 import zxingcpp
 from PIL import Image
@@ -126,6 +128,37 @@ def test_scan_invalid_pdf(tmp_path, capsys):
     assert results["page-1.pdf"][0] == "test-auto-parse-1-1"
     assert "Error scanning invalid.pdf" in captured.err
     assert "page-1.pdf" not in captured.err
+
+
+def test_scan_conversion_timeout(tmp_path, capsys, monkeypatch):
+    """Test that a page is skipped if poppler hangs when converting it, and other pages are scanned."""
+    pages = split_pdf("test-auto-parse-scan-success.pdf", tmp_path)[:2]
+    hung_processes = []
+
+    def popen(args, **kwargs):
+        """Start a process that hangs instead of pdftoppm when converting the first page."""
+        if "pdftoppm" in args[0] and str(pages[0]) in args:
+            process = subprocess.Popen(
+                [sys.executable, "-c", "import time; time.sleep(60)"], **kwargs
+            )
+            hung_processes.append(process)
+            return process
+        return subprocess.Popen(args, **kwargs)
+
+    monkeypatch.setattr(pdf2image.pdf2image, "Popen", popen)
+    monkeypatch.setattr(scan_qr, "PDF_CONVERSION_TIMEOUT", 5)
+
+    start = time.monotonic()
+    scan_qr.scan_qr_codes_from_pdfs([str(page) for page in pages])
+    assert time.monotonic() - start < 30
+    captured = capsys.readouterr()
+
+    assert len(hung_processes) == 1
+    assert hung_processes[0].poll() is not None
+    results = parse_output(captured.out)
+    assert results["page-1.pdf"] == ("", None)
+    assert results["page-2.pdf"][0] == "test-auto-parse-1-2"
+    assert "Error scanning page-1.pdf: PDFPopplerTimeoutError" in captured.err
 
 
 def test_bulk_command_without_poppler(tmp_path):
