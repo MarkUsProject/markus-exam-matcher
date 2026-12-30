@@ -6,6 +6,7 @@
 - Add support for numpy 2.5 (Python 3.12+)
 - Add tests for scanning QR codes from PDFs
 - Report errors when scanning QR codes to stderr, and fail if poppler is not installed
+- Add a 30-second time limit for converting each PDF page to an image when scanning QR codes
 - Update `zxing-cpp` to 3.2.2
 - Fix invalid CSV output when a QR code's text contains quotation marks
 - Add support for Python 3.15
